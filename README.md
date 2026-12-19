@@ -6,7 +6,8 @@ INDUSMART AI is a full-stack industrial energy management platform built with **
 > **Important Transparency Notice:** This application ships with a **simulated industrial dataset** (1,300 rows across 5 production units) for education, prototyping, and innovation challenge demonstrations. It does **not** represent real factory data, and its recommendations do **not** claim verified energy savings without real-world validation.
 
 ---
-
+##Live Demo
+[https://indusmart-ai.onrender.com]
 ## Key Features & Modules
 
 1. **Professional Landing Page (`/`)** — Modern industrial UI, module overview, dashboard preview, live database summary counts, and login/registration entry points.
