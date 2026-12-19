@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}AI Recommendations{% endblock %}
+{% block page_title %}AI Energy-Saving Recommendations{% endblock %}
+
+{% block content %}
+<div class="data-banner mb-4">
+  <i class="bi bi-exclamation-circle-fill text-primary fs-5"></i>
+  <div>
+    <strong>Evidence-Based Advisory:</strong> Recommendations below are generated dynamically from observed SQLite patterns (simulated &amp; uploaded records). They highlight areas worth operational inspection and <strong>do not claim verified or guaranteed energy savings</strong>.
+  </div>
+</div>
+
+<!-- Top Summary + Actions -->
+<div class="row g-3 mb-4 align-items-stretch">
+  <div class="col-6 col-md-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Active Suggestions</div>
+      <div class="kpi-value">{{ active_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card accent-danger">
+      <div class="kpi-label">High Priority</div>
+      <div class="kpi-value">{{ high_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card accent-success">
+      <div class="kpi-label">Acknowledged</div>
+      <div class="kpi-value">{{ ack_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card accent-navy justify-content-center align-items-center text-center">
+      <form method="POST" action="{{ url_for('ml.refresh_recommendations') }}" data-loading class="w-100">
+        <button type="submit" class="btn btn-teal w-100" data-loading-text="Analyzing data...">
+          <i class="bi bi-arrow-clockwise me-1"></i>Regenerate Analysis
+        </button>
+      </form>
+      <div class="small text-muted mt-2">Re-evaluates current SQLite data</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="{{ url_for('ml.recommendations') }}" class="btn btn-sm {% if not status_filter %}btn-navy{% else %}btn-outline-secondary{% endif %}">All</a>
+  <a href="{{ url_for('ml.recommendations', status='Active') }}" class="btn btn-sm {% if status_filter == 'Active' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Active</a>
+  <a href="{{ url_for('ml.recommendations', status='Acknowledged') }}" class="btn btn-sm {% if status_filter == 'Acknowledged' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Acknowledged</a>
+  <a href="{{ url_for('ml.recommendations', status='Dismissed') }}" class="btn btn-sm {% if status_filter == 'Dismissed' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Dismissed</a>
+</div>
+
+<!-- Recommendations Grid -->
+<div class="row g-3">
+  {% if recommendations %}
+    {% for rec in recommendations %}
+      <div class="col-lg-6">
+        <div class="rec-card priority-{{ rec.priority | lower }} h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge badge-soft-navy">{{ rec.category }}</span>
+                <span class="badge {% if rec.priority == 'High' %}badge-soft-danger{% elif rec.priority == 'Medium' %}badge-soft-warning{% else %}badge-soft-teal{% endif %}">{{ rec.priority }} Priority</span>
+              </div>
+              <span class="badge {% if rec.status == 'Active' %}badge-soft-teal{% elif rec.status == 'Acknowledged' %}badge-soft-success{% else %}badge-soft-navy{% endif %}">{{ rec.status }}</span>
+            </div>
+
+            <h5 class="fw-bold text-dark mb-2">{{ rec.title }}</h5>
+            <p class="small text-secondary mb-3">{{ rec.description }}</p>
+
+            <div class="p-2 rounded bg-light border small text-muted mb-3">
+              <i class="bi bi-database me-1"></i><strong>Observed Basis:</strong> {{ rec.data_basis or 'Historical SQLite data analysis' }}<br>
+              <i class="bi bi-building me-1"></i><strong>Scope:</strong> {{ rec.related_unit }}
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 justify-content-end border-top pt-2">
+            {% if rec.status != 'Acknowledged' %}
+              <form method="POST" action="{{ url_for('ml.update_recommendation_status', rec_id=rec.id) }}">
+                <input type="hidden" name="status" value="Acknowledged">
+                <button type="submit" class="btn btn-sm btn-outline-teal"><i class="bi bi-check2 me-1"></i>Acknowledge</button>
+              </form>
+            {% endif %}
+            {% if rec.status != 'Dismissed' %}
+              <form method="POST" action="{{ url_for('ml.update_recommendation_status', rec_id=rec.id) }}">
+                <input type="hidden" name="status" value="Dismissed">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Dismiss</button>
+              </form>
+            {% endif %}
+            {% if rec.status != 'Active' %}
+              <form method="POST" action="{{ url_for('ml.update_recommendation_status', rec_id=rec.id) }}">
+                <input type="hidden" name="status" value="Active">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Reopen</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="col-12">
+      <div class="panel-card p-5 text-center text-muted">
+        No recommendations match this filter. Click "Regenerate Analysis" to evaluate current data.
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

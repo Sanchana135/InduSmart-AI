@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Settings &amp; Profile{% endblock %}
+{% block page_title %}Settings &amp; User Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Profile Details -->
+  <div class="col-lg-6">
+    <div class="panel-card mb-4">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title"><i class="bi bi-person-badge me-2" style="color:var(--teal-600);"></i>Profile Information</h2>
+          <p class="panel-subtitle">Update your account and organization details</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <form method="POST" action="{{ url_for('main.settings') }}" data-loading>
+          <input type="hidden" name="action" value="profile">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Full Name</label>
+            <input type="text" class="form-control" name="full_name" value="{{ user.full_name }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Email Address</label>
+            <input type="email" class="form-control bg-light" value="{{ user.email }}" readonly>
+            <div class="form-text">Email serves as your unique login identifier.</div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Organization / Facility</label>
+              <input type="text" class="form-control" name="organization" value="{{ user.organization }}">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Department</label>
+              <input type="text" class="form-control" name="department" value="{{ user.department }}">
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label small fw-semibold">Role / Title</label>
+            <input type="text" class="form-control" name="role" value="{{ user.role }}">
+          </div>
+          <button type="submit" class="btn btn-teal" data-loading-text="Saving...">Save Profile Changes</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Security / Password -->
+    <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title"><i class="bi bi-shield-lock me-2" style="color:var(--navy-800);"></i>Change Password</h2>
+          <p class="panel-subtitle">Protected with Werkzeug salted password hashing</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <form method="POST" action="{{ url_for('main.settings') }}" data-loading>
+          <input type="hidden" name="action" value="password">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Current Password</label>
+            <input type="password" class="form-control" name="current_password" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">New Password (min 8 chars)</label>
+              <input type="password" class="form-control" name="new_password" minlength="8" required>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Confirm New Password</label>
+              <input type="password" class="form-control" name="confirm_password" minlength="8" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-navy" data-loading-text="Updating...">Update Password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Preferences & IoT Integration -->
+  <div class="col-lg-6">
+    <div class="panel-card mb-4">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title"><i class="bi bi-sliders me-2" style="color:var(--teal-600);"></i>Application Settings</h2>
+          <p class="panel-subtitle">Configure display units, demo tariff, and efficiency targets</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <form method="POST" action="{{ url_for('main.settings') }}" data-loading>
+          <input type="hidden" name="action" value="preferences">
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Energy Unit Label</label>
+              <select class="form-select" name="energy_unit">
+                <option value="kWh" {% if user.energy_unit == 'kWh' %}selected{% endif %}>kWh (Kilowatt-hour)</option>
+                <option value="MWh" {% if user.energy_unit == 'MWh' %}selected{% endif %}>MWh label</option>
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Currency Symbol</label>
+              <input type="text" class="form-control" name="currency_symbol" value="{{ user.currency_symbol }}" maxlength="4">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Illustrative Tariff Rate (per kWh)</label>
+              <input type="number" step="0.01" min="0" max="500" class="form-control" name="tariff_rate" value="{{ user.tariff_rate }}">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Target Intensity (kWh / unit)</label>
+              <input type="number" step="0.05" min="0.1" max="100" class="form-control" name="efficiency_target" value="{{ user.efficiency_target }}">
+            </div>
+          </div>
+
+          <div class="form-check form-switch mb-4">
+            <input class="form-check-input" type="checkbox" id="alerts_enabled" name="alerts_enabled" {% if user.alerts_enabled %}checked{% endif %}>
+            <label class="form-check-label small" for="alerts_enabled">Enable anomaly alert indicators on dashboard</label>
+          </div>
+
+          <button type="submit" class="btn btn-teal" data-loading-text="Saving...">Save Preferences</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Future IoT Integration & Logout -->
+    <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title"><i class="bi bi-broadcast-pin me-2" style="color:var(--navy-800);"></i>Future IoT Integration Hook</h2>
+          <p class="panel-subtitle">REST endpoint designed for smart meters and edge gateways</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <p class="small text-secondary mb-2">
+          In future deployments, industrial sensors (MQTT/Modbus/OPC-UA bridges) can stream live readings directly into:
+        </p>
+        <div class="bg-light border rounded p-2 mb-3">
+          <code class="small">POST /api/ingest</code>
+        </div>
+        <p class="small text-muted mb-3">
+          Each incoming reading is persisted in SQLite with <code>source="iot_sensor"</code> and automatically evaluated by the Isolation Forest anomaly detector.
+        </p>
+        <hr>
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small text-muted">Signed in as <strong>{{ user.email }}</strong></span>
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-box-arrow-left me-1"></i>Sign Out
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

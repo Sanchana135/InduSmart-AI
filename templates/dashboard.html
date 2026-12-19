@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Industrial Energy Dashboard{% endblock %}
+
+{% block content %}
+<!-- Transparency notice banner -->
+<div class="data-banner mb-4">
+  <i class="bi bi-info-circle-fill text-primary fs-5"></i>
+  <div>
+    <strong>Simulated Data Mode:</strong> Displaying metrics calculated from <strong>{{ "{:,}".format(total_records) }}</strong> database records (simulated industrial dataset &amp; uploaded CSVs). Real factory savings and accuracy require validation with live sensor data.
+  </div>
+</div>
+
+<!-- Top KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card accent-navy">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="kpi-label">Total Energy Consumption</div>
+          <div class="kpi-value">{{ "{:,.0f}".format(total_energy) }}<span class="kpi-unit">{{ user.energy_unit }}</span></div>
+        </div>
+        <div class="kpi-icon navy"><i class="bi bi-lightning-charge-fill"></i></div>
+      </div>
+      <div class="kpi-meta d-flex align-items-center justify-content-between">
+        <span>Last 30d: <strong>{{ "{:,.0f}".format(recent_30_kwh) }}</strong> kWh</span>
+        <span class="badge {% if trend_pct > 2 %}badge-soft-danger{% elif trend_pct < -2 %}badge-soft-success{% else %}badge-soft-navy{% endif %}">
+          {% if trend_pct >= 0 %}+{% endif %}{{ "%.1f"|format(trend_pct) }}%
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="kpi-label">Average Daily Record</div>
+          <div class="kpi-value">{{ "{:,.1f}".format(avg_energy) }}<span class="kpi-unit">kWh</span></div>
+        </div>
+        <div class="kpi-icon teal"><i class="bi bi-speedometer"></i></div>
+      </div>
+      <div class="kpi-meta">
+        Across <strong>{{ "{:,}".format(total_records) }}</strong> recorded entries
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card accent-success">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="kpi-label">Predicted Next-Day Total</div>
+          <div class="kpi-value">{{ "{:,.0f}".format(predicted_next_total) }}<span class="kpi-unit">kWh</span></div>
+        </div>
+        <div class="kpi-icon green"><i class="bi bi-graph-up-arrow"></i></div>
+      </div>
+      <div class="kpi-meta">
+        Avg/prediction: <strong>{{ "{:,.0f}".format(predicted_avg) }}</strong> kWh (RF Model)
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card {% if pending_anomalies > 0 %}accent-danger{% else %}accent-success{% endif %}">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="kpi-label">Abnormal Usage Alerts</div>
+          <div class="kpi-value">{{ pending_anomalies }}<span class="kpi-unit">pending</span></div>
+        </div>
+        <div class="kpi-icon {% if pending_anomalies > 0 %}red{% else %}green{% endif %}"><i class="bi bi-shield-exclamation"></i></div>
+      </div>
+      <div class="kpi-meta d-flex justify-content-between align-items-center">
+        <span>Total flagged: <strong>{{ total_anomalies }}</strong></span>
+        <a href="{{ url_for('ml.anomalies') }}" class="fw-semibold">Review &rarr;</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Energy Efficiency Indicator Strip -->
+<div class="panel-card mb-4">
+  <div class="panel-body py-3">
+    <div class="row align-items-center g-3">
+      <div class="col-md-4">
+        <div class="d-flex align-items-center gap-3">
+          <div class="kpi-icon teal"><i class="bi bi-award"></i></div>
+          <div>
+            <div class="small text-muted fw-semibold text-uppercase">Indicative Efficiency Index</div>
+            <div class="fw-bold fs-4 text-dark">{{ "%.1f"|format(efficiency_pct) }}%
+              <span class="small fw-normal text-muted">(target {{ "%.2f"|format(user.efficiency_target) }} kWh/unit)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-5">
+        <div class="d-flex justify-content-between small text-muted mb-1">
+          <span>Observed Intensity: <strong>{{ "%.2f"|format(avg_intensity) }} kWh/unit</strong></span>
+          <span>Target: {{ "%.2f"|format(user.efficiency_target) }} kWh/unit</span>
+        </div>
+        <div class="progress" style="height: 10px; border-radius: 999px;">
+          <div class="progress-bar" role="progressbar"
+               style="width: {{ "%.1f"|format(efficiency_pct) }}%; background: {% if efficiency_pct >= 80 %}var(--teal-600){% elif efficiency_pct >= 60 %}var(--status-warning){% else %}var(--status-danger){% endif %};"
+               aria-valuenow="{{ "%.1f"|format(efficiency_pct) }}" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+      </div>
+      <div class="col-md-3 text-md-end">
+        <a href="{{ url_for('analytics.production') }}" class="btn btn-sm btn-outline-teal">
+          <i class="bi bi-bar-chart-line me-1"></i>Production Analysis
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Electricity Consumption Trend</h2>
+          <p class="panel-subtitle">Aggregated plant electricity consumption (kWh) over time</p>
+        </div>
+        <div class="btn-group period-tabs" role="group" aria-label="Chart granularity">
+          <button type="button" class="btn btn-outline-secondary active" data-granularity="daily">Daily</button>
+          <button type="button" class="btn btn-outline-secondary" data-granularity="weekly">Weekly</button>
+          <button type="button" class="btn btn-outline-secondary" data-granularity="monthly">Monthly</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-container">
+          <canvas id="dashboardTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Consumption by Unit</h2>
+          <p class="panel-subtitle">Share of total kWh across production lines</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-container">
+          <canvas id="dashboardUnitChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Row: Alerts, Recommendations & Recent Activity -->
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Recent Anomaly Alerts</h2>
+          <p class="panel-subtitle">Flagged by Isolation Forest</p>
+        </div>
+        <a href="{{ url_for('ml.anomalies') }}" class="small fw-semibold">View all</a>
+      </div>
+      <div class="panel-body">
+        {% if recent_anomalies %}
+          {% for a in recent_anomalies %}
+            <div class="activity-item">
+              <span class="activity-dot" style="background: {% if a.severity == 'High' %}var(--status-danger){% elif a.severity == 'Medium' %}var(--status-warning){% else %}var(--teal-600){% endif %};"></span>
+              <div class="min-w-0 flex-grow-1">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <strong class="small text-dark text-truncate">{{ a.energy_record.production_unit }}</strong>
+                  <span class="badge {% if a.severity == 'High' %}badge-soft-danger{% elif a.severity == 'Medium' %}badge-soft-warning{% else %}badge-soft-teal{% endif %}" style="font-size:0.7rem;">{{ a.severity }}</span>
+                </div>
+                <div class="small text-muted">{{ a.energy_record.record_date }} &bull; <strong>{{ "%.0f"|format(a.energy_record.energy_consumption) }} kWh</strong></div>
+                <div class="text-secondary text-truncate" style="font-size:0.78rem;" title="{{ a.reason }}">{{ a.reason }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted small mb-0">No abnormal energy records detected.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Energy-Saving Suggestions</h2>
+          <p class="panel-subtitle">Based on observed patterns (unverified)</p>
+        </div>
+        <a href="{{ url_for('ml.recommendations') }}" class="small fw-semibold">View all</a>
+      </div>
+      <div class="panel-body d-grid gap-2">
+        {% if recommendations %}
+          {% for rec in recommendations %}
+            <div class="rec-card priority-{{ rec.priority | lower }}">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                <span class="fw-semibold small text-dark">{{ rec.title }}</span>
+                <span class="badge {% if rec.priority == 'High' %}badge-soft-danger{% elif rec.priority == 'Medium' %}badge-soft-warning{% else %}badge-soft-teal{% endif %}" style="font-size:0.68rem;">{{ rec.priority }}</span>
+              </div>
+              <div class="text-muted" style="font-size:0.78rem;">{{ rec.data_basis }}</div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted small mb-0">No active recommendations yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Recent Energy Records</h2>
+          <p class="panel-subtitle">Latest entries in SQLite</p>
+        </div>
+        <a href="{{ url_for('energy.monitoring') }}" class="small fw-semibold">Monitor</a>
+      </div>
+      <div class="panel-body">
+        {% if recent_records %}
+          {% for rec in recent_records %}
+            <div class="activity-item">
+              <span class="activity-dot" style="background: {% if rec.anomaly %}var(--status-danger){% else %}var(--teal-600){% endif %};"></span>
+              <div class="flex-grow-1 min-w-0">
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="small fw-semibold text-dark text-truncate">{{ rec.production_unit }}</span>
+                  <span class="small fw-bold" style="color:var(--navy-800);">{{ "{:,.0f}".format(rec.energy_consumption) }} kWh</span>
+                </div>
+                <div class="text-muted" style="font-size:0.76rem;">
+                  {{ rec.record_date }} &bull; {{ "%.0f"|format(rec.production_output) }} units &bull;
+                  <span class="text-uppercase">{{ rec.source.replace('_', ' ') }}</span>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted small mb-0">No energy records found.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    loadConsumptionTrendChart("dashboardTrendChart", "daily");
+    loadUnitBreakdownChart("dashboardUnitChart", "doughnut");
+
+    document.querySelectorAll(".period-tabs [data-granularity]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".period-tabs [data-granularity]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        loadConsumptionTrendChart("dashboardTrendChart", btn.dataset.granularity);
+      });
+    });
+  });
+</script>
+{% endblock %}

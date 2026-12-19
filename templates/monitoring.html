@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Energy Monitoring{% endblock %}
+{% block page_title %}Energy Monitoring &amp; Data Upload{% endblock %}
+
+{% block content %}
+<!-- Filtered Summary Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-navy">
+      <div class="kpi-label">Filtered Records</div>
+      <div class="kpi-value">{{ "{:,}".format(filtered_count) }}</div>
+      <div class="kpi-meta">Matching active filters</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Consumption</div>
+      <div class="kpi-value">{{ "{:,.0f}".format(filtered_total) }}<span class="kpi-unit">kWh</span></div>
+      <div class="kpi-meta">Sum of filtered rows</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-success">
+      <div class="kpi-label">Average Usage</div>
+      <div class="kpi-value">{{ "{:,.1f}".format(filtered_avg) }}<span class="kpi-unit">kWh</span></div>
+      <div class="kpi-meta">Min {{ "{:,.0f}".format(filtered_min) }} kWh</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-warning">
+      <div class="kpi-label">Peak Reading</div>
+      <div class="kpi-value">{{ "{:,.0f}".format(filtered_max) }}<span class="kpi-unit">kWh</span></div>
+      <div class="kpi-meta">Max recorded value</div>
+    </div>
+  </div>
+</div>
+
+<!-- CSV Upload Panel -->
+<div class="panel-card mb-4">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title"><i class="bi bi-cloud-arrow-up me-2 text-teal" style="color:var(--teal-600);"></i>Upload Industrial Energy CSV</h2>
+      <p class="panel-subtitle">Required columns: {{ required_columns | join(', ') }} (optional: Production_Unit)</p>
+    </div>
+    <a href="{{ url_for('energy.download_sample_csv') }}" class="btn btn-sm btn-outline-teal">
+      <i class="bi bi-download me-1"></i>Download Sample CSV
+    </a>
+  </div>
+  <div class="panel-body">
+    <form method="POST" action="{{ url_for('energy.upload_csv') }}" enctype="multipart/form-data" class="row g-3 align-items-end" data-loading>
+      <div class="col-md-5">
+        <label for="csvFileInput" class="form-label small fw-semibold">Select CSV File (max 10 MB)</label>
+        <input class="form-control" type="file" id="csvFileInput" name="csv_file" accept=".csv" required>
+        <div class="form-text" id="csvFileName">No file selected &bull; Automatic validation &amp; anomaly scan runs on upload.</div>
+      </div>
+      <div class="col-md-4">
+        <label for="default_unit" class="form-label small fw-semibold">Default Production Unit (if missing in CSV)</label>
+        <select class="form-select" id="default_unit" name="default_unit">
+          {% for unit in units %}
+            <option value="{{ unit }}">{{ unit }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-teal w-100" data-loading-text="Validating &amp; uploading...">
+          <i class="bi bi-upload me-1"></i>Upload &amp; Analyze
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Filter Bar + Records Table -->
+<div class="panel-card">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">Historical Electricity Consumption Records</h2>
+      <p class="panel-subtitle">Highlighted rows were flagged as abnormal by Isolation Forest</p>
+    </div>
+  </div>
+  <div class="panel-body border-bottom bg-light py-3">
+    <form method="GET" action="{{ url_for('energy.monitoring') }}" class="row g-2 align-items-end">
+      <div class="col-sm-6 col-md-3">
+        <label class="form-label small fw-semibold mb-1">Production Unit</label>
+        <select name="unit" class="form-select form-select-sm">
+          <option value="">All Production Units</option>
+          {% for unit in units %}
+            <option value="{{ unit }}" {% if selected_unit == unit %}selected{% endif %}>{{ unit }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Start Date</label>
+        <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}">
+      </div>
+      <div class="col-sm-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">End Date</label>
+        <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}">
+      </div>
+      <div class="col-sm-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Data Source</label>
+        <select name="source" class="form-select form-select-sm">
+          <option value="">All Sources</option>
+          <option value="simulated" {% if source_filter == 'simulated' %}selected{% endif %}>Simulated</option>
+          <option value="csv_upload" {% if source_filter == 'csv_upload' %}selected{% endif %}>CSV Upload</option>
+          <option value="iot_sensor" {% if source_filter == 'iot_sensor' %}selected{% endif %}>IoT Sensor</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-sm btn-navy flex-grow-1"><i class="bi bi-funnel me-1"></i>Apply Filters</button>
+        <a href="{{ url_for('energy.monitoring') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-industrial table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Production Unit</th>
+          <th>Temp (&deg;C)</th>
+          <th>Output (units)</th>
+          <th>Hours</th>
+          <th>Load (%)</th>
+          <th>Prev (kWh)</th>
+          <th>Energy (kWh)</th>
+          <th>kWh/Unit</th>
+          <th>Source</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if records %}
+          {% for rec in records %}
+            <tr class="{% if rec.anomaly %}table-row-anomaly{% endif %}">
+              <td class="fw-medium">{{ rec.record_date }}</td>
+              <td>{{ rec.production_unit }}</td>
+              <td>{{ "%.1f"|format(rec.temperature) }}</td>
+              <td>{{ "%.0f"|format(rec.production_output) }}</td>
+              <td>{{ "%.1f"|format(rec.operating_hours) }}</td>
+              <td>{{ "%.1f"|format(rec.machine_load) }}%</td>
+              <td class="text-muted">{{ "{:,.1f}".format(rec.previous_energy_consumption) }}</td>
+              <td class="fw-bold" style="color:var(--navy-900);">{{ "{:,.2f}".format(rec.energy_consumption) }}</td>
+              <td>{{ "%.2f"|format(rec.energy_per_unit) }}</td>
+              <td>
+                <span class="badge {% if rec.source == 'csv_upload' %}badge-soft-teal{% elif rec.source == 'iot_sensor' %}badge-soft-success{% else %}badge-soft-navy{% endif %}">
+                  {{ rec.source.replace('_', ' ') }}
+                </span>
+              </td>
+              <td>
+                {% if rec.anomaly %}
+                  <span class="badge badge-soft-danger" title="{{ rec.anomaly.reason }}"><i class="bi bi-exclamation-triangle me-1"></i>Anomaly</span>
+                {% else %}
+                  <span class="badge badge-soft-success">Normal</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="11" class="text-center py-5 text-muted">No energy records match the selected filters.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if pagination.pages > 1 %}
+  <div class="panel-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+    <div class="small text-muted">
+      Showing page <strong>{{ pagination.page }}</strong> of <strong>{{ pagination.pages }}</strong> ({{ pagination.total }} total rows)
+    </div>
+    <nav aria-label="Records pagination">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('energy.monitoring', page=pagination.prev_num, unit=selected_unit, start_date=start_date, end_date=end_date, source=source_filter) }}">Prev</a>
+        </li>
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+          {% if p %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+              <a class="page-link" href="{{ url_for('energy.monitoring', page=p, unit=selected_unit, start_date=start_date, end_date=end_date, source=source_filter) }}">{{ p }}</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('energy.monitoring', page=pagination.next_num, unit=selected_unit, start_date=start_date, end_date=end_date, source=source_filter) }}">Next</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

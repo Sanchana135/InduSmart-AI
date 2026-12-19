@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; Exports{% endblock %}
+{% block page_title %}Energy Reports &amp; CSV Export{% endblock %}
+
+{% block content %}
+<!-- Executive Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-navy">
+      <div class="kpi-label">Total Energy</div>
+      <div class="kpi-value">{{ "{:,.0f}".format(total_kwh) }}<span class="kpi-unit">kWh</span></div>
+      <div class="kpi-meta">Generated {{ generated_at }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Estimated Cost (Demo)</div>
+      <div class="kpi-value">{{ user.currency_symbol }}{{ "{:,.0f}".format(est_cost) }}</div>
+      <div class="kpi-meta">Rate: {{ user.currency_symbol }}{{ "%.2f"|format(user.tariff_rate) }} / kWh</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-success">
+      <div class="kpi-label">ML Predictions Saved</div>
+      <div class="kpi-value">{{ pred_count }}</div>
+      <div class="kpi-meta">Avg forecast: {{ "{:,.0f}".format(avg_pred_kwh) }} kWh</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-danger">
+      <div class="kpi-label">Anomaly Summary</div>
+      <div class="kpi-value">{{ anom_total }}</div>
+      <div class="kpi-meta">{{ anom_pending }} pending &bull; {{ anom_high }} high &bull; {{ anom_reviewed }} reviewed</div>
+    </div>
+  </div>
+</div>
+
+<!-- Export Actions -->
+<div class="panel-card mb-4">
+  <div class="panel-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="btn-group period-tabs" role="group" aria-label="Report period">
+      <a href="{{ url_for('analytics.reports', period='daily') }}" class="btn btn-outline-secondary {% if period == 'daily' %}active{% endif %}">Daily Report</a>
+      <a href="{{ url_for('analytics.reports', period='weekly') }}" class="btn btn-outline-secondary {% if period == 'weekly' %}active{% endif %}">Weekly Report</a>
+      <a href="{{ url_for('analytics.reports', period='monthly') }}" class="btn btn-outline-secondary {% if period == 'monthly' %}active{% endif %}">Monthly Report</a>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('analytics.export_report_csv', period='daily') }}" class="btn btn-sm btn-outline-teal">
+        <i class="bi bi-download me-1"></i>Daily CSV
+      </a>
+      <a href="{{ url_for('analytics.export_report_csv', period='weekly') }}" class="btn btn-sm btn-outline-teal">
+        <i class="bi bi-download me-1"></i>Weekly CSV
+      </a>
+      <a href="{{ url_for('analytics.export_report_csv', period='monthly') }}" class="btn btn-sm btn-teal">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export {{ period | capitalize }} CSV
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Main Aggregated Report Table -->
+<div class="panel-card mb-4">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">{{ period | capitalize }} Energy Consumption Summary</h2>
+      <p class="panel-subtitle">Simulated industrial data aggregation (showing latest up to 60 periods)</p>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-industrial mb-0">
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th>Records</th>
+          <th>Total Energy (kWh)</th>
+          <th>Avg Energy (kWh)</th>
+          <th>Output (units)</th>
+          <th>kWh/Unit</th>
+          <th>Avg Temp (&deg;C)</th>
+          <th>Avg Load (%)</th>
+          <th>Anomalies</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if report_rows %}
+          {% for row in report_rows %}
+            <tr>
+              <td class="fw-semibold">{{ row.Period }}</td>
+              <td>{{ row.Records }}</td>
+              <td class="fw-bold" style="color:var(--navy-900);">{{ "{:,.2f}".format(row.Total_Energy_kWh) }}</td>
+              <td>{{ "{:,.2f}".format(row.Avg_Energy_kWh) }}</td>
+              <td>{{ "{:,.1f}".format(row.Total_Output_Units) }}</td>
+              <td>{{ "%.3f"|format(row.Energy_Per_Unit_kWh) }}</td>
+              <td>{{ "%.1f"|format(row.Avg_Temperature_C) }}</td>
+              <td>{{ "%.1f"|format(row.Avg_Machine_Load_Pct) }}%</td>
+              <td>
+                {% if row.Anomaly_Count > 0 %}
+                  <span class="badge badge-soft-danger">{{ row.Anomaly_Count }}</span>
+                {% else %}
+                  <span class="badge badge-soft-success">0</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="9" class="text-center py-4 text-muted">No data available to generate report.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Recent Prediction Summary -->
+<div class="panel-card">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">Recent Prediction Summary</h2>
+      <p class="panel-subtitle">Latest Random Forest forecasts included in reporting snapshot</p>
+    </div>
+    <a href="{{ url_for('ml.predictions') }}" class="small fw-semibold">Open Predictor &rarr;</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-industrial mb-0">
+      <thead>
+        <tr>
+          <th>Unit</th>
+          <th>Target Date</th>
+          <th>Output (units)</th>
+          <th>Machine Load (%)</th>
+          <th>Predicted Energy (kWh)</th>
+          <th>Model</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if recent_predictions %}
+          {% for p in recent_predictions %}
+            <tr>
+              <td class="fw-medium">{{ p.production_unit }}</td>
+              <td>{{ p.target_date or '&mdash;' }}</td>
+              <td>{{ "%.0f"|format(p.production_output) }}</td>
+              <td>{{ "%.1f"|format(p.machine_load) }}%</td>
+              <td class="fw-bold" style="color:var(--teal-700);">{{ "{:,.2f}".format(p.predicted_energy) }}</td>
+              <td><span class="badge badge-soft-navy">{{ p.model_version }}</span></td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-3 text-muted">No saved predictions yet.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

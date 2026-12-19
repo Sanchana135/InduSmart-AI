@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INDUSMART AI — Industrial Energy &amp; Process Optimization</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="landing-body">
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg landing-nav navbar-dark">
+    <div class="container">
+      <a class="navbar-brand" href="{{ url_for('main.landing') }}">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="INDUSMART AI" height="38">
+      </a>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#landingMenu" aria-label="Toggle menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="landingMenu">
+        <ul class="navbar-nav ms-auto me-lg-4">
+          <li class="nav-item"><a class="nav-link" href="#features">Capabilities</a></li>
+          <li class="nav-item"><a class="nav-link" href="#architecture">Architecture</a></li>
+          <li class="nav-item"><a class="nav-link" href="#benefits">Benefits</a></li>
+        </ul>
+        <div class="d-flex gap-2 mt-3 mt-lg-0">
+          {% if user %}
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-teal">Open Dashboard</a>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light px-3">Login</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-teal px-3">Get Started</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Flash messages (e.g., sign-out confirmation) -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container position-relative" style="z-index:1025; margin-top:0.75rem; margin-bottom:-0.5rem;">
+        {% for category, message in messages %}
+          {% set alert_cls = 'info' if category == 'message' else category %}
+          <div class="alert alert-{{ alert_cls }} alert-dismissible fade show shadow-sm mb-2 py-2 small" role="alert">
+            <i class="bi bi-info-circle-fill me-2"></i>{{ message }}
+            <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="container position-relative">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+          <div class="hero-badge">
+            <i class="bi bi-cpu"></i>
+            <span>AI-Powered Industrial Energy Intelligence</span>
+          </div>
+          <h1 class="hero-title">
+            Optimize Industrial Energy with <span>Predictive AI</span>
+          </h1>
+          <p class="hero-subtitle">
+            Monitor electricity consumption, forecast future energy requirements with Random Forest Regression, detect abnormal usage with Isolation Forest, and act on transparent, data-driven recommendations.
+          </p>
+          <div class="d-flex flex-wrap gap-3">
+            {% if user %}
+              <a href="{{ url_for('main.dashboard') }}" class="btn btn-teal btn-lg px-4">
+                Go to Dashboard <i class="bi bi-arrow-right ms-1"></i>
+              </a>
+            {% else %}
+              <a href="{{ url_for('auth.register') }}" class="btn btn-teal btn-lg px-4">
+                Create Free Account <i class="bi bi-arrow-right ms-1"></i>
+              </a>
+              <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4">
+                Sign In to Demo
+              </a>
+            {% endif %}
+          </div>
+
+          <div class="hero-metrics">
+            <div>
+              <div class="hero-metric-value">{{ "{:,}".format(total_records) }}</div>
+              <div class="hero-metric-label">Simulated Energy Records</div>
+            </div>
+            <div>
+              <div class="hero-metric-value">{{ total_units }}</div>
+              <div class="hero-metric-label">Production Units Modeled</div>
+            </div>
+            <div>
+              <div class="hero-metric-value">{% if r2_score is not none %}{{ "%.2f"|format(r2_score) }}{% else %}N/A{% endif %}</div>
+              <div class="hero-metric-label">Simulated Test R&sup2; Score</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard Preview Window -->
+        <div class="col-lg-6">
+          <div class="preview-window">
+            <div class="preview-topbar">
+              <div class="preview-dots"><span></span><span></span><span></span></div>
+              <span class="small text-light opacity-75">INDUSMART AI &mdash; Control Dashboard Preview</span>
+              <span class="badge bg-success bg-opacity-25 text-info">Live Demo</span>
+            </div>
+            <div class="preview-body">
+              <div class="row g-2">
+                <div class="col-4">
+                  <div class="preview-kpi">
+                    <div class="text-muted" style="font-size:0.7rem;">MONITORED UNITS</div>
+                    <div class="fw-bold fs-5 text-dark">{{ total_units }}</div>
+                    <div class="text-success" style="font-size:0.72rem;"><i class="bi bi-activity"></i> Active</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="preview-kpi">
+                    <div class="text-muted" style="font-size:0.7rem;">ML FORECAST</div>
+                    <div class="fw-bold fs-5 text-dark">RF Model</div>
+                    <div class="text-primary" style="font-size:0.72rem;"><i class="bi bi-graph-up"></i> Local Scikit</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="preview-kpi">
+                    <div class="text-muted" style="font-size:0.7rem;">ALERTS FLAGGED</div>
+                    <div class="fw-bold fs-5 text-danger">{{ total_anomalies }}</div>
+                    <div class="text-warning" style="font-size:0.72rem;"><i class="bi bi-shield-exclamation"></i> Reviewed</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="preview-bars" aria-hidden="true">
+                <div style="height:48%"></div>
+                <div style="height:64%"></div>
+                <div style="height:56%"></div>
+                <div style="height:78%"></div>
+                <div style="height:70%"></div>
+                <div style="height:92%; background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);"></div>
+                <div style="height:62%"></div>
+                <div style="height:74%"></div>
+                <div style="height:66%"></div>
+                <div style="height:82%"></div>
+                <div style="height:58%"></div>
+                <div style="height:71%"></div>
+              </div>
+
+              <div class="d-flex align-items-center justify-content-between mt-3 px-1">
+                <span class="small text-muted"><i class="bi bi-info-circle me-1"></i>Demonstration built on simulated industrial data</span>
+                <span class="badge badge-soft-teal">Zero Paid APIs</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Core Modules / Features -->
+  <section id="features" class="py-5 my-4">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="badge badge-soft-teal px-3 py-2 mb-2">Platform Modules</span>
+        <h2 class="fw-bold text-dark">Complete Industrial Energy Management Suite</h2>
+        <p class="text-muted mx-auto" style="max-width:640px;">
+          Designed as a modular, IoT-ready full-stack platform combining Python, Flask, SQLite, Chart.js, and Scikit-learn machine learning.
+        </p>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card">
+            <div class="feature-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+            <h5 class="fw-bold">Energy Monitoring &amp; CSV Upload</h5>
+            <p class="text-muted small mb-0">Track electricity consumption in kWh across production units, filter by date ranges, validate uploaded industrial CSV datasets, and download templates.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card">
+            <div class="feature-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <h5 class="fw-bold">Random Forest Forecasting</h5>
+            <p class="text-muted small mb-0">Predict energy demand from temperature, production output, operating hours, machine load, and prior consumption with real MAE, RMSE, and R&sup2; metrics.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card">
+            <div class="feature-icon"><i class="bi bi-shield-exclamation"></i></div>
+            <h5 class="fw-bold">Isolation Forest Anomalies</h5>
+            <p class="text-muted small mb-0">Automatically flag abnormal spikes or drops with plain-language statistical explanations, severity levels, and an operator review workflow.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card">
+            <div class="feature-icon"><i class="bi bi-lightbulb-fill"></i></div>
+            <h5 class="fw-bold">Data-Driven Recommendations</h5>
+            <p class="text-muted small mb-0">Surface actionable efficiency suggestions based strictly on observed unit patterns, peak events, and recurring anomalies without exaggerated claims.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card">
+            <div class="feature-icon"><i class="bi bi-bar-chart-steps"></i></div>
+            <h5 class="fw-bold">Production Efficiency Analysis</h5>
+            <p class="text-muted small mb-0">Compare electricity consumption against production output to compute kWh per unit and identify trend shifts across each production line.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card">
+            <div class="feature-icon"><i class="bi bi-file-earmark-arrow-down-fill"></i></div>
+            <h5 class="fw-bold">Reports &amp; CSV Export</h5>
+            <p class="text-muted small mb-0">Generate daily, weekly, and monthly summaries combining energy totals, cost estimates, prediction summaries, and anomaly counts with one-click CSV export.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Architecture Banner -->
+  <section id="architecture" class="py-5" style="background: var(--canvas); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-5">
+          <span class="badge badge-soft-navy px-3 py-2 mb-2">Future-Ready Design</span>
+          <h2 class="fw-bold text-dark">Built Today on Simulated Data. Ready for IoT Tomorrow.</h2>
+          <p class="text-muted">
+            All energy records are tagged by source (<code>simulated</code>, <code>csv_upload</code>, or <code>iot_sensor</code>) and backed by a REST ingestion endpoint (<code>POST /api/ingest</code>) ready for MQTT gateways or PLC collectors.
+          </p>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-navy mt-2">Explore Demo Workspace</a>
+        </div>
+        <div class="col-lg-7">
+          <div class="row g-3 text-center">
+            <div class="col-6 col-md-3">
+              <div class="panel-card p-3 h-100">
+                <i class="bi bi-broadcast fs-2 text-teal mb-2" style="color:var(--teal-600);"></i>
+                <div class="fw-bold small">Data Layer</div>
+                <div class="text-muted" style="font-size:0.75rem;">CSV / Simulated / IoT API</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="panel-card p-3 h-100">
+                <i class="bi bi-database fs-2 mb-2" style="color:var(--navy-800);"></i>
+                <div class="fw-bold small">Storage</div>
+                <div class="text-muted" style="font-size:0.75rem;">SQLite + SQLAlchemy ORM</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="panel-card p-3 h-100">
+                <i class="bi bi-cpu fs-2 mb-2" style="color:var(--teal-600);"></i>
+                <div class="fw-bold small">ML Engine</div>
+                <div class="text-muted" style="font-size:0.75rem;">RF Regressor &amp; Isolation Forest</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="panel-card p-3 h-100">
+                <i class="bi bi-display fs-2 mb-2" style="color:var(--navy-800);"></i>
+                <div class="fw-bold small">Web UI</div>
+                <div class="text-muted" style="font-size:0.75rem;">Flask + Bootstrap + Chart.js</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Benefits -->
+  <section id="benefits" class="py-5 my-3">
+    <div class="container">
+      <div class="row g-4 align-items-center">
+        <div class="col-md-6">
+          <h3 class="fw-bold mb-3">Why INDUSMART AI?</h3>
+          <ul class="list-unstyled d-grid gap-3 text-secondary">
+            <li class="d-flex gap-3">
+              <i class="bi bi-check-circle-fill fs-5" style="color:var(--teal-600);"></i>
+              <span><strong>Zero External Costs:</strong> Runs 100% locally with open-source Python libraries and no paid API keys.</span>
+            </li>
+            <li class="d-flex gap-3">
+              <i class="bi bi-check-circle-fill fs-5" style="color:var(--teal-600);"></i>
+              <span><strong>Honest, Transparent Analytics:</strong> Clearly distinguishes simulated demonstration data from verified factory savings.</span>
+            </li>
+            <li class="d-flex gap-3">
+              <i class="bi bi-check-circle-fill fs-5" style="color:var(--teal-600);"></i>
+              <span><strong>Secure Authentication:</strong> Salted password hashing, protected dashboard routes, and strict input validation.</span>
+            </li>
+            <li class="d-flex gap-3">
+              <i class="bi bi-check-circle-fill fs-5" style="color:var(--teal-600);"></i>
+              <span><strong>Beginner-Friendly Architecture:</strong> Clean folder separation ready for academic demos, innovation challenges, and scaling.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="col-md-6">
+          <div class="data-banner mb-3">
+            <i class="bi bi-info-circle-fill fs-5 text-primary"></i>
+            <div>
+              <strong>Transparency Notice:</strong> This prototype operates on a realistic <strong>simulated industrial dataset</strong> (1,300+ rows across 5 production units). Real-world accuracy and energy savings require validation on actual plant sensor feeds.
+            </div>
+          </div>
+          <div class="panel-card p-4 bg-light">
+            <h6 class="fw-bold mb-2">Ready to try the platform?</h6>
+            <p class="small text-muted mb-3">Log in with the pre-seeded demo account or register your own analyst profile.</p>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('auth.login') }}" class="btn btn-teal">Open Login</a>
+              <a href="{{ url_for('auth.register') }}" class="btn btn-outline-teal">Register Account</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="landing-footer">
+    <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-3">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="INDUSMART AI" height="30">
+      </div>
+      <div class="small text-center text-md-end">
+        INDUSMART AI &mdash; Innovation Challenge Prototype &bull; Simulated Industrial Data Mode
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}ML Energy Prediction{% endblock %}
+{% block page_title %}Machine Learning Energy Prediction{% endblock %}
+
+{% block content %}
+{% set pm = metrics.prediction_model %}
+<!-- Evaluation Metrics Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-navy">
+      <div class="kpi-label">Algorithm</div>
+      <div class="kpi-value" style="font-size:1.18rem;">Random Forest</div>
+      <div class="kpi-meta">Trained on {{ metrics.train_rows }} / tested on {{ metrics.test_rows }} rows</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">MAE (Test Split)</div>
+      <div class="kpi-value">{{ pm.mae }}<span class="kpi-unit">kWh</span></div>
+      <div class="kpi-meta">Mean Absolute Error (simulated data)</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-warning">
+      <div class="kpi-label">RMSE (Test Split)</div>
+      <div class="kpi-value">{{ pm.rmse }}<span class="kpi-unit">kWh</span></div>
+      <div class="kpi-meta">Root Mean Squared Error</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-success">
+      <div class="kpi-label">R&sup2; Score</div>
+      <div class="kpi-value">{{ "%.4f"|format(pm.r2) }}</div>
+      <div class="kpi-meta">Variance explained on simulated split</div>
+    </div>
+  </div>
+</div>
+
+<div class="data-banner mb-4">
+  <i class="bi bi-info-circle-fill text-primary fs-5"></i>
+  <div>{{ metrics.data_note }}</div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Prediction Input Form -->
+  <div class="col-lg-5">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Forecast Future Energy Demand</h2>
+          <p class="panel-subtitle">Enter operating conditions to run the saved RF model</p>
+        </div>
+        <form method="POST" action="{{ url_for('ml.predictions') }}" data-loading>
+          <input type="hidden" name="action" value="retrain">
+          <button type="submit" class="btn btn-sm btn-outline-secondary" data-loading-text="Training..." title="Retrain Random Forest and Isolation Forest models">
+            <i class="bi bi-arrow-repeat"></i> Retrain
+          </button>
+        </form>
+      </div>
+      <div class="panel-body">
+        <form method="POST" action="{{ url_for('ml.predictions') }}" data-loading>
+          <input type="hidden" name="action" value="predict">
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label for="production_unit" class="form-label small fw-semibold">Production Unit</label>
+              <select class="form-select" id="production_unit" name="production_unit">
+                {% for unit in units %}
+                  <option value="{{ unit }}" {% if form_values.production_unit == unit %}selected{% endif %}>{{ unit }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <label for="target_date" class="form-label small fw-semibold">Target Date</label>
+              <input type="date" class="form-control" id="target_date" name="target_date" value="{{ form_values.target_date }}">
+            </div>
+
+            <div class="col-sm-6">
+              <label for="Temperature" class="form-label small fw-semibold">Temperature (&deg;C)</label>
+              <input type="number" step="0.1" min="-10" max="60" class="form-control" id="Temperature" name="Temperature" value="{{ form_values.Temperature }}" required>
+            </div>
+            <div class="col-sm-6">
+              <label for="Production_Output" class="form-label small fw-semibold">Production Output (units)</label>
+              <input type="number" step="1" min="1" max="5000" class="form-control" id="Production_Output" name="Production_Output" value="{{ form_values.Production_Output }}" required>
+            </div>
+
+            <div class="col-sm-6">
+              <label for="Operating_Hours" class="form-label small fw-semibold">Operating Hours (h)</label>
+              <input type="number" step="0.1" min="0.1" max="24" class="form-control" id="Operating_Hours" name="Operating_Hours" value="{{ form_values.Operating_Hours }}" required>
+            </div>
+            <div class="col-sm-6">
+              <label for="Machine_Load" class="form-label small fw-semibold">Machine Load (%)</label>
+              <input type="number" step="0.1" min="1" max="100" class="form-control" id="Machine_Load" name="Machine_Load" value="{{ form_values.Machine_Load }}" required>
+            </div>
+
+            <div class="col-12">
+              <label for="Previous_Energy_Consumption" class="form-label small fw-semibold">Previous Energy Consumption (kWh)</label>
+              <input type="number" step="0.1" min="1" max="50000" class="form-control" id="Previous_Energy_Consumption" name="Previous_Energy_Consumption" value="{{ form_values.Previous_Energy_Consumption }}" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-teal w-100 mt-4 py-2" data-loading-text="Running prediction...">
+            <i class="bi bi-cpu me-1"></i>Predict Energy Consumption
+          </button>
+        </form>
+
+        {% if latest_result %}
+        <div class="prediction-result-box mt-4">
+          <div class="small text-uppercase text-info fw-semibold mb-1">Predicted Requirement ({{ latest_result.model_version }})</div>
+          <div class="pred-val">{{ "{:,.2f}".format(latest_result.predicted_kwh) }} <span class="fs-5 text-white-50">kWh</span></div>
+          <div class="small text-light opacity-75 mt-2">
+            Tree-spread range: <strong>{{ "{:,.1f}".format(latest_result.range_low_kwh) }} &ndash; {{ "{:,.1f}".format(latest_result.range_high_kwh) }} kWh</strong><br>
+            Estimated intensity: <strong>{{ "%.3f"|format(latest_result.energy_per_unit) }} kWh/unit</strong>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Actual vs Predicted (Held-Out Test Sample)</h2>
+          <p class="panel-subtitle">Random Forest evaluation on 40 test rows from simulated dataset</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-container-sm">
+          <canvas id="actualVsPredChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Model Feature Importance</h2>
+          <p class="panel-subtitle">Relative contribution of each input feature to predictions</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-container-sm">
+          <canvas id="featureImportanceChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Prediction History Table -->
+<div class="panel-card">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">Saved Prediction History</h2>
+      <p class="panel-subtitle">Recent Random Forest forecasts stored in SQLite</p>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-industrial mb-0">
+      <thead>
+        <tr>
+          <th>Created</th>
+          <th>Unit</th>
+          <th>Target Date</th>
+          <th>Temp (&deg;C)</th>
+          <th>Output</th>
+          <th>Hours</th>
+          <th>Load (%)</th>
+          <th>Prev (kWh)</th>
+          <th>Predicted (kWh)</th>
+          <th>Spread Range</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if history %}
+          {% for p in history %}
+            <tr>
+              <td class="text-muted small">{{ p.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td class="fw-medium">{{ p.production_unit }}</td>
+              <td>{{ p.target_date or '&mdash;' }}</td>
+              <td>{{ "%.1f"|format(p.temperature) }}</td>
+              <td>{{ "%.0f"|format(p.production_output) }}</td>
+              <td>{{ "%.1f"|format(p.operating_hours) }}</td>
+              <td>{{ "%.1f"|format(p.machine_load) }}%</td>
+              <td class="text-muted">{{ "{:,.1f}".format(p.previous_energy_consumption) }}</td>
+              <td class="fw-bold" style="color:var(--teal-700);">{{ "{:,.2f}".format(p.predicted_energy) }}</td>
+              <td class="small text-muted">
+                {% if p.range_low is not none and p.range_high is not none %}
+                  {{ "{:,.0f}".format(p.range_low) }} &ndash; {{ "{:,.0f}".format(p.range_high) }}
+                {% else %}&mdash;{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="10" class="text-center py-4 text-muted">No predictions recorded yet. Run your first forecast above!</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    loadPredictionEvaluationCharts("actualVsPredChart", "featureImportanceChart");
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+Date,Production_Unit,Temperature,Production_Output,Operating_Hours,Machine_Load,Previous_Energy_Consumption,Energy_Consumption
+2026-12-27,Assembly Line A,17.92,381.8,15.91,81.41,1887.05,1722.73
+2026-12-27,Assembly Line B,17.79,501.7,16.9,84.47,1886.05,2092.89
+2026-12-27,CNC Machining,18.14,235.0,17.59,80.25,1719.43,1803.48
+2026-12-27,HVAC & Utilities,14.86,322.7,20.27,67.99,1390.88,1437.64
+2026-12-27,Packaging Unit,14.8,516.1,15.77,64.3,1217.59,1308.48
+2026-12-28,Assembly Line A,14.5,438.9,17.05,73.75,1722.73,1806.29
+2026-12-28,Assembly Line B,12.0,402.8,13.88,66.96,2092.89,1773.48
+2026-12-28,CNC Machining,12.0,247.2,13.91,90.17,1803.48,1890.01
+2026-12-28,HVAC & Utilities,12.0,395.2,20.72,74.12,1437.64,1572.54
+2026-12-28,Packaging Unit,13.66,507.1,19.38,59.93,1308.48,1282.45

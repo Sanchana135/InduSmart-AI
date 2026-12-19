@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Production Analysis{% endblock %}
+{% block page_title %}Production Efficiency Analysis{% endblock %}
+
+{% block content %}
+<!-- KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-navy">
+      <div class="kpi-label">Total Production Output</div>
+      <div class="kpi-value">{{ "{:,.0f}".format(total_output) }}<span class="kpi-unit">units</span></div>
+      <div class="kpi-meta">Combined across {{ unit_summary | length }} units</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Energy / Unit</div>
+      <div class="kpi-value">{{ "%.3f"|format(overall_intensity) }}<span class="kpi-unit">kWh/u</span></div>
+      <div class="kpi-meta">Target: {{ "%.2f"|format(user.efficiency_target) }} kWh/unit</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-success">
+      <div class="kpi-label">Lowest Intensity Unit</div>
+      <div class="kpi-value" style="font-size:1.15rem;">{{ best_unit.unit if best_unit else '&mdash;' }}</div>
+      <div class="kpi-meta">{% if best_unit %}{{ "%.3f"|format(best_unit.kwh_per_unit) }} kWh/unit{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card accent-warning">
+      <div class="kpi-label">Highest Intensity Unit</div>
+      <div class="kpi-value" style="font-size:1.15rem;">{{ highest_unit.unit if highest_unit else '&mdash;' }}</div>
+      <div class="kpi-meta">{% if highest_unit %}{{ "%.3f"|format(highest_unit.kwh_per_unit) }} kWh/unit{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Unit filter for charts -->
+<div class="panel-card mb-4">
+  <div class="panel-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div class="small text-muted">
+      Compare electricity demand (kWh) against production output (units) to spot efficiency trends and abnormal outliers.
+    </div>
+    <form method="GET" action="{{ url_for('analytics.production') }}" class="d-flex align-items-center gap-2">
+      <label class="small fw-semibold mb-0">Filter charts by unit:</label>
+      <select name="unit" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+        <option value="">All Production Units</option>
+        {% for u in units %}
+          <option value="{{ u }}" {% if selected_unit == u %}selected{% endif %}>{{ u }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Energy vs Production Output</h2>
+          <p class="panel-subtitle">Recent 250 records (red triangles = Isolation Forest anomalies)</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-container">
+          <canvas id="prodScatterChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Weekly Energy Intensity Trend</h2>
+          <p class="panel-subtitle">Average kWh consumed per finished production unit</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-container">
+          <canvas id="intensityTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Intensity by Production Unit</h2>
+          <p class="panel-subtitle">kWh consumed per production unit</p>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-container">
+          <canvas id="unitIntensityBarChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Production Unit Summary Report</h2>
+          <p class="panel-subtitle">Benchmarked against configured target ({{ "%.2f"|format(user.efficiency_target) }} kWh/unit)</p>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-industrial mb-0">
+          <thead>
+            <tr>
+              <th>Production Unit</th>
+              <th>Records</th>
+              <th>Total kWh</th>
+              <th>Total Output</th>
+              <th>kWh/Unit</th>
+              <th>Avg Load</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in unit_summary %}
+              <tr>
+                <td class="fw-semibold">{{ u.unit }}</td>
+                <td>{{ u.records }}</td>
+                <td>{{ "{:,.0f}".format(u.total_kwh) }}</td>
+                <td>{{ "{:,.0f}".format(u.total_output) }}</td>
+                <td class="fw-bold">{{ "%.3f"|format(u.kwh_per_unit) }}</td>
+                <td>{{ "%.1f"|format(u.avg_load) }}%</td>
+                <td>
+                  <span class="badge {% if u.status == 'On Target' %}badge-soft-success{% else %}badge-soft-warning{% endif %}">{{ u.status }}</span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const unit = {{ selected_unit | tojson }};
+    loadProductionScatterChart("prodScatterChart", unit);
+    loadIntensityTrendChart("intensityTrendChart", unit);
+    loadUnitBreakdownChart("unitIntensityBarChart", "bar");
+  });
+</script>
+{% endblock %}

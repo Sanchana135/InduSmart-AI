@@ -1,0 +1,236 @@
+{
+  "trained_at": "2026-12-19T05:35:41.008718+00:00",
+  "data_note": "Metrics are computed on a held-out 20% test split of SIMULATED industrial data for demonstration only. Real-world accuracy depends on actual plant sensor data.",
+  "dataset_rows": 1300,
+  "train_rows": 1040,
+  "test_rows": 260,
+  "prediction_model": {
+    "algorithm": "Random Forest Regressor",
+    "features": [
+      "Production_Unit",
+      "Temperature",
+      "Production_Output",
+      "Operating_Hours",
+      "Machine_Load",
+      "Previous_Energy_Consumption"
+    ],
+    "mae": 76.15,
+    "rmse": 156.64,
+    "r2": 0.7762,
+    "feature_importances": {
+      "Production_Output": 0.2929,
+      "Previous_Energy_Consumption": 0.2895,
+      "Machine_Load": 0.194,
+      "Production_Unit": 0.1642,
+      "Operating_Hours": 0.0405,
+      "Temperature": 0.0189
+    },
+    "actual_vs_predicted_sample": [
+      {
+        "actual": 1404.02,
+        "predicted": 1560.63
+      },
+      {
+        "actual": 1792.37,
+        "predicted": 1769.0
+      },
+      {
+        "actual": 1608.16,
+        "predicted": 1639.23
+      },
+      {
+        "actual": 1679.57,
+        "predicted": 1714.53
+      },
+      {
+        "actual": 1394.26,
+        "predicted": 1363.79
+      },
+      {
+        "actual": 1023.06,
+        "predicted": 1521.92
+      },
+      {
+        "actual": 1688.04,
+        "predicted": 1693.82
+      },
+      {
+        "actual": 2049.41,
+        "predicted": 1467.22
+      },
+      {
+        "actual": 1676.76,
+        "predicted": 1744.02
+      },
+      {
+        "actual": 1531.28,
+        "predicted": 1536.78
+      },
+      {
+        "actual": 1801.33,
+        "predicted": 1853.87
+      },
+      {
+        "actual": 1236.91,
+        "predicted": 1236.97
+      },
+      {
+        "actual": 1429.33,
+        "predicted": 1441.82
+      },
+      {
+        "actual": 1327.12,
+        "predicted": 1380.96
+      },
+      {
+        "actual": 1926.7,
+        "predicted": 1994.56
+      },
+      {
+        "actual": 1481.59,
+        "predicted": 1513.85
+      },
+      {
+        "actual": 1550.57,
+        "predicted": 1512.21
+      },
+      {
+        "actual": 1824.45,
+        "predicted": 1872.91
+      },
+      {
+        "actual": 1226.83,
+        "predicted": 1048.83
+      },
+      {
+        "actual": 925.11,
+        "predicted": 991.39
+      },
+      {
+        "actual": 1769.92,
+        "predicted": 1241.04
+      },
+      {
+        "actual": 1791.32,
+        "predicted": 1779.23
+      },
+      {
+        "actual": 1437.28,
+        "predicted": 1395.71
+      },
+      {
+        "actual": 1413.81,
+        "predicted": 1518.33
+      },
+      {
+        "actual": 1738.55,
+        "predicted": 1500.36
+      },
+      {
+        "actual": 955.38,
+        "predicted": 982.66
+      },
+      {
+        "actual": 1288.19,
+        "predicted": 1355.6
+      },
+      {
+        "actual": 1651.95,
+        "predicted": 1651.55
+      },
+      {
+        "actual": 1966.18,
+        "predicted": 1955.44
+      },
+      {
+        "actual": 1435.83,
+        "predicted": 1415.42
+      },
+      {
+        "actual": 1275.5,
+        "predicted": 1350.64
+      },
+      {
+        "actual": 1680.64,
+        "predicted": 1641.08
+      },
+      {
+        "actual": 1631.62,
+        "predicted": 1663.95
+      },
+      {
+        "actual": 1250.55,
+        "predicted": 1345.69
+      },
+      {
+        "actual": 1516.47,
+        "predicted": 1544.31
+      },
+      {
+        "actual": 1924.93,
+        "predicted": 1888.92
+      },
+      {
+        "actual": 972.16,
+        "predicted": 1005.32
+      },
+      {
+        "actual": 1811.44,
+        "predicted": 1860.73
+      },
+      {
+        "actual": 1353.15,
+        "predicted": 1357.59
+      },
+      {
+        "actual": 1676.98,
+        "predicted": 1565.58
+      }
+    ]
+  },
+  "anomaly_model": {
+    "algorithm": "Isolation Forest",
+    "features": [
+      "Energy_Consumption",
+      "Energy_Per_Unit",
+      "Operating_Hours",
+      "Machine_Load",
+      "Temperature"
+    ],
+    "contamination": 0.055,
+    "flagged_in_training": 72,
+    "normal_in_training": 1228,
+    "feature_stats": {
+      "Energy_Consumption": {
+        "mean": 1555.084,
+        "std": 312.301,
+        "p95": 2040.456,
+        "p05": 1073.912
+      },
+      "Energy_Per_Unit": {
+        "mean": 4.871,
+        "std": 1.947,
+        "p95": 8.552,
+        "p05": 2.304
+      },
+      "Operating_Hours": {
+        "mean": 15.471,
+        "std": 3.272,
+        "p95": 21.81,
+        "p05": 10.808
+      },
+      "Machine_Load": {
+        "mean": 72.013,
+        "std": 8.558,
+        "p95": 86.696,
+        "p05": 58.59
+      },
+      "Temperature": {
+        "mean": 26.06,
+        "std": 6.606,
+        "p95": 34.69,
+        "p05": 14.726
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" fill="none">
+  <!-- Geometric industrial mark -->
+  <rect x="2" y="4" width="40" height="40" rx="10" fill="#0D9488"/>
+  <path d="M12 30L18 16L25 25L32 14" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="14" r="2.6" fill="#FFFFFF"/>
+  <path d="M12 34H32" stroke="#99F6E4" stroke-width="2" stroke-linecap="round"/>
+  <!-- Brand typography -->
+  <text x="52" y="25" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" fill="#FFFFFF" letter-spacing="0.5">INDUSMART</text>
+  <text x="169" y="25" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="500" fill="#2DD4BF">AI</text>
+  <text x="52" y="38" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="500" fill="#94A3B8" letter-spacing="1.4">ENERGY &amp; PROCESS INTELLIGENCE</text>
+</svg>
